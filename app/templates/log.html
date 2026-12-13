@@ -1,0 +1,38 @@
+{% extends 'base.html' %}{% block body %}
+{% if auto %}<meta http-equiv="refresh" content="30">{% endif %}
+{% macro link(p=page, n=per, a=auto) -%}{{ url_for('index', q=f.q, von=f.von, bis=f.bis, tuer=f.tuer, geraet=f.geraet, uid=f.uid, n=n, s=p, auto=('1' if a else '0')) }}{%- endmacro %}
+<h1>Ereignisse <span class="mut">({{ total }}{% if total != all_total %} von {{ all_total }}{% endif %})</span></h1>
+<p class="mut">Abholung vom Gerät alle {{ '%g' % 3 }} s:
+{% if st.ok %}<span class="y">läuft</span>{% elif st.ok is none %}startet …{% else %}<span style="color:var(--err)">Fehler: {{ st.last_error }}</span>{% endif %}
+· zuletzt {{ st.last_run or '–' }}{% if st.catchup %} · <b>hole Historie: {{ st.catchup }}</b>{% endif %} ·
+{% if pst.ok is not none %}Übernahme von PROD_URL: {% if pst.ok %}<span class="y">ok</span> ({{ pst.last_n }} neu){% else %}<span style="color:var(--err)">Fehler: {{ pst.last_error }}</span>{% endif %}, zuletzt {{ pst.last_run }} ·{% endif %}
+{% if auto %}Seite aktualisiert sich alle 30 s (<a href="{{ link(a=False) }}">anhalten</a>){% else %}Aktualisierung angehalten (<a href="{{ link(a=True) }}">wieder einschalten</a>){% endif %}</p>
+<form class="box row" method="get" style="align-items:end">
+ {% if f.uid %}<input type="hidden" name="uid" value="{{ f.uid }}"><div style="flex:1 1 100%" class="mut">Gefiltert auf eine Person (alle ihre Nummern) · <a href="{{ url_for('index') }}">Filter aufheben</a></div>{% endif %}
+ <div><label for="q">Name, Tag-ID oder User ID</label><input id="q" type="search" name="q" value="{{ f.q }}"></div>
+ <div style="flex:0 1 150px"><label for="von">von</label><input id="von" type="date" name="von" value="{{ f.von }}"></div>
+ <div style="flex:0 1 150px"><label for="bis">bis</label><input id="bis" type="date" name="bis" value="{{ f.bis }}"></div>
+ {% if multi %}<div style="flex:0 1 130px"><label for="geraet">Gerät</label><select id="geraet" name="geraet"><option value="">alle</option>{% for sn, l in DEVLABEL.items() %}<option value="{{ sn }}" {% if f.geraet == sn|string %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>{% endif %}
+ <div style="flex:0 1 160px"><label for="tuer">Eingang</label><select id="tuer" name="tuer"><option value="">alle</option>{% for d in DOORS %}<option value="{{ loop.index }}" {% if f.tuer == loop.index|string %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+ <input type="hidden" name="n" value="{{ per }}"><input type="hidden" name="auto" value="{{ '1' if auto else '0' }}">
+ <div style="flex:0 0 auto"><button>Filtern</button> <a class="btn sec" href="{{ url_for('log_csv', q=f.q, von=f.von, bis=f.bis, tuer=f.tuer, geraet=f.geraet, uid=f.uid) }}">CSV</a></div>
+</form>
+{% macro pager() %}<div class="pager"><span class="mut">Einträge pro Seite:</span>
+{% for n in (20, 50, 100) %}{% if n == per %}<span class="cur">{{ n }}</span>{% else %}<a href="{{ link(p=1, n=n) }}">{{ n }}</a>{% endif %}{% endfor %}
+<span style="margin-left:auto"></span>
+{% if page > 1 %}<a href="{{ link(p=1) }}">« Neueste</a><a href="{{ link(p=page-1) }}">‹ Neuere</a>{% endif %}
+<span class="mut">Seite {{ page }} von {{ pages }}</span>
+{% if page < pages %}<a href="{{ link(p=page+1) }}">Ältere ›</a><a href="{{ link(p=pages) }}">Älteste »</a>{% endif %}</div>{% endmacro %}
+{{ pager() }}
+<table><tr>{% if multi %}<th>Gerät</th>{% endif %}<th>Uhrzeit</th><th>Name</th><th>Tag-ID</th><th>User ID</th><th>Eingang</th><th>Ergebnis</th><th></th></tr>
+{% for r in rows %}{% set known = r.uid is not none and not r.prev %}<tr {% if r.type == 1 and not known %}class="unk"{% endif %}>
+{% if multi %}<td class="mut">{{ DEVLABEL.get(r.dev_sn, r.dev_sn) }}</td>{% endif %}<td class="num">{{ r.time }}</td>
+<td>{% if r.type == 1 %}{% if known %}<a href="{{ url_for('edit', uid=r.uid) }}">{{ r.cur_name or '(ohne Namen)' }}</a>{% if r.name and r.name != r.cur_name %} <span class="mut">(damals: {{ r.name }})</span>{% endif %}{% if r.dept %} <span class="mut">· {{ r.dept }}</span>{% endif %}{% if r.u_status == 'gesperrt' %} <span style="color:var(--err)">· gesperrt</span>{% endif %}{% elif r.prev %}{{ r.name or '(früherer Besitzer)' }} <span class="mut">· früher (Badge inzwischen weitergegeben)</span>{% else %}<span style="color:var(--err)">unbekannte Karte</span>{% endif %}{% else %}<span class="mut">{{ EVENT_TYPES.get(r.type, r.type) }}</span>{% endif %}</td>
+<td class="num">{{ r.card if r.type == 1 else '' }}</td>
+<td class="num mut">{{ (r.prod_id if r.prev else r.cur_pid) or '' }}</td>
+<td>{% if 1 <= r.door <= 4 %}{{ DOORS[r.door-1] }}{% else %}{{ r.door }}{% endif %}</td>
+<td>{% if r.granted %}<span class="y">erlaubt</span>{% else %}<span style="color:var(--err)">abgelehnt</span>{% endif %} <span class="mut">({{ REASONS.get(r.reason, r.reason) }})</span></td>
+<td>{% if r.type == 1 and not known and not r.prev and not RO %}<a class="btn sm" href="{{ url_for('new', card=r.card) }}">+ hinzufügen</a>{% endif %}</td>
+</tr>{% else %}<tr><td colspan="8" class="mut">Keine Ereignisse.</td></tr>{% endfor %}</table>
+{{ pager() }}
+{% endblock %}

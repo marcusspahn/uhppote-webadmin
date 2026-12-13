@@ -1,0 +1,18 @@
+# Example: run behind an authenticating reverse proxy. Do NOT expose port 8080 to the internet
+# without authentication – anyone reaching the app can open doors.
+services:
+  webadmin:
+    build: ./app
+    image: uhppote-webadmin:1.0.0
+    container_name: uhppote-webadmin
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: Europe/Berlin
+    volumes:
+      - ./data:/data
+      # - ./examples/groups.example.json:/config/groups.json:ro
+      # - ./seed:/seed:ro
+    ports:
+      - "127.0.0.1:8080:8080"   # only locally / for your reverse proxy
+    mem_limit: 128m

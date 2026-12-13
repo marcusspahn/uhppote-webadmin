@@ -1,0 +1,8 @@
+.env
+data/
+seed/
+*.db
+*.db-*
+__pycache__/
+.DS_Store
+._*

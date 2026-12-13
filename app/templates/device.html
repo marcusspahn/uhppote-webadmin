@@ -1,0 +1,19 @@
+{% extends 'base.html' %}{% block body %}
+<h1>Gerät</h1>
+{% if err %}<div class="flash err">Gerät nicht erreichbar: {{ err }}</div>{% else %}
+<div class="box"><table>
+<tr><th>Seriennummer</th><td>{{ info.sn }}</td></tr><tr><th>IP</th><td>{{ info.ip }} / {{ info.mask }}, GW {{ info.gw }}</td></tr>
+<tr><th>MAC</th><td>{{ info.mac }}</td></tr><tr><th>Firmware</th><td>{{ info.version }} ({{ info.date }})</td></tr>
+<tr><th>Uhr im Gerät</th><td>{{ info.time }} <span class="mut">(Server: {{ now }})</span></td></tr>
+<tr><th>Karten im Gerät</th><td>{{ info.cards }}</td></tr><tr><th>Ereignisse</th><td>{{ info.status.last_event }}</td></tr>
+{% for d in info.doors %}<tr><th>{{ DOORS[loop.index0] }}</th><td>Modus {{ {1:'immer offen',2:'immer zu',3:'gesteuert'}.get(d.mode, d.mode) }}, Öffnungszeit {{ d.delay }} s, Kontakt {{ 'offen' if info.status.doors_open[loop.index0] else 'zu' }}</td></tr>{% endfor %}
+</table></div>
+{% if not RO %}<div class="box"><b>Aktionen</b>
+<form method="post" style="margin-top:.6rem"><button name="action" value="zeit" class="sec">Uhr auf Serverzeit stellen</button></form>
+<p class="mut">Tür-Test: zieht das Relais für die eingestellte Öffnungszeit.</p>
+<form method="post" onsubmit="return confirm('Relais wirklich ziehen?')">{% for d in DOORS %}<button name="action" value="oeffnen{{ loop.index }}" class="sec">{{ d }} öffnen</button> {% endfor %}</form>
+</div>{% else %}<div class="box mut">Nur lesen: keine Aktionen am Gerät (READ_ONLY).</div>{% endif %}{% endif %}
+<h2>Protokoll der App</h2>
+<table><tr><th>Zeit</th><th>Wer</th><th>Aktion</th><th>Details</th></tr>
+{% for l in log %}<tr><td class="num mut">{{ l.at }}</td><td>{{ l.who }}</td><td>{{ l.action }}</td><td>{{ l.detail }}</td></tr>{% endfor %}</table>
+{% endblock %}

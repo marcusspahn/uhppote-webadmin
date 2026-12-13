@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% block body %}
+<h1>Benutzer <span class="mut">({{ rows|length }})</span></h1>
+<form class="box row" method="get" style="align-items:end">
+ <div><label for="q">Suche (Name, Karte, Department, Notiz, User ID)</label><input id="q" type="search" name="q" value="{{ q }}" autofocus></div>
+ <div style="flex:0 0 auto"><button>Suchen</button> {% if not RO %}<a class="btn sec" href="{{ url_for('new') }}">+ Karte hinzufügen</a>{% endif %}</div>
+</form>
+<table><tr><th>User ID</th><th>Name</th><th>Card NO</th><th>Alternativ</th><th>Department</th><th>Medium</th><th>Status</th>{% for d in DOORS %}<th>{{ d }}</th>{% endfor %}<th>geändert</th></tr>
+{% for r in rows %}<tr {% if r.status == 'gesperrt' %}style="opacity:.6"{% endif %}>
+ <td class="num mut">{{ r.user_no or '' }}</td>
+ <td><a href="{{ url_for('edit', uid=r.id) }}">{{ dn(r) or "(ohne Namen)" }}</a>{% if not (r.first_name or r.last_name) %} <span class="mut" title="Vor-/Nachname noch nicht gepflegt">*</span>{% endif %}{% if r.note %}<div class="hint">{{ r.note }}</div>{% endif %}</td>
+ <td class="num">{{ r.card }}</td><td class="num mut">{{ [r.card2, r.card3]|select|join(' / ') }}</td><td>{{ r.department or '' }}</td><td class="mut">{{ r.medium }}{% if r.issued_on %}<div class="hint">ausgeg. {{ r.issued_on }}</div>{% endif %}</td>
+ <td>{% if r.status == 'gesperrt' %}<span style="color:var(--err);font-weight:600">gesperrt</span>{% else %}<span class="y">aktiv</span>{% endif %}</td>
+ {% for k in ['d1','d2','d3','d4'] %}<td>{% if r[k] %}<span class="y">✓</span>{% else %}<span class="n">–</span>{% endif %}</td>{% endfor %}
+ <td class="mut">{{ r.updated_at }}<br>{{ r.updated_by }}</td>
+</tr>{% else %}<tr><td colspan="12" class="mut">Keine Benutzer gefunden.</td></tr>{% endfor %}
+</table>
+<p class="mut">* Vor-/Nachname noch nicht gepflegt (Name so wie im Import).</p>{% endblock %}

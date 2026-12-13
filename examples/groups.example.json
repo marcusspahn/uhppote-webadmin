@@ -1,0 +1,10 @@
+[
+  {"name": "Bewohner Haus A", "prefix": "A_WE", "we": true, "unit": "Wohneinheit", "max": 10,
+   "info": "Wohneinheit (1–10) und laufende Nr. des ausgegebenen RFID-Tokens"},
+  {"name": "Bewohner Haus B", "prefix": "B_WE", "we": true, "unit": "Wohneinheit", "max": 10,
+   "info": "Wohneinheit (1–10) und laufende Nr. des ausgegebenen RFID-Tokens"},
+  {"name": "Eigentümer", "prefix": "EIG", "we": true, "unit": "Eigentümer-Nr.", "max": 0,
+   "info": "Nummer des Eigentümers und laufende Nr. des Tokens"},
+  {"name": "Handwerker", "prefix": "HW", "we": false, "info": "Handwerker, Dienstleister"},
+  {"name": "Allgemein", "prefix": "Allgemein", "we": false, "info": "sonstige, z. B. Hausmeister"}
+]

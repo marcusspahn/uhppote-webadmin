@@ -1,0 +1,20 @@
+{% extends 'base.html' %}{% block body %}
+<h1>Abgleich Datenbank ↔ Gerät</h1>
+<p class="mut">Datenbank: {{ n_db }} Benutzer · Gerät: {{ n_dev }} Karten</p>
+{% if not missing and not extra and not differ %}<div class="flash ok">Alles gleich – Gerät und Datenbank stimmen überein.</div>{% endif %}
+{% if not RO %}<form method="post" action="{{ url_for('sync_push') }}" onsubmit="return confirm('Alle {{ n_db }} Benutzer erneut ins Gerät schreiben?')"><button class="sec">Alle Benutzer ins Gerät schreiben</button></form>{% endif %}
+<h2>In der Datenbank, aber nicht im Gerät ({{ missing|length }})</h2>
+{% if missing %}<table><tr><th>Name</th><th>Karte</th></tr>{% for r in missing %}<tr><td><a href="{{ url_for('edit', uid=r.id) }}">{{ dn(r) or "(ohne Namen)" }}</a></td><td class="num">{{ r.card }}</td></tr>{% endfor %}</table>
+<p class="mut">„Alle Benutzer ins Gerät schreiben“ behebt das.</p>{% else %}<p class="mut">keine</p>{% endif %}
+<h2>Im Gerät, aber ohne Benutzer ({{ extra|length }})</h2>
+{% if extra %}<table><tr><th>Karte</th><th>Türen</th><th>gültig</th><th>Aktion</th></tr>
+{% for c in extra %}<tr><td class="num">{{ c.card }}{% if c.locked_owner %}<div class="hint" style="color:var(--err)">gehört zum gesperrten Benutzer „{{ c.locked_owner }}“</div>{% endif %}</td><td>{% for x in c.doors %}{{ '✓' if x else '–' }} {% endfor %}</td><td class="mut">{{ c['from'] }} – {{ c.to }}</td>
+<td>{% if RO %}<span class="mut">nur lesen</span>{% elif not c.locked_owner %}<a class="btn sm" href="{{ url_for('new', card=c.card) }}">+ hinzufügen</a>{% endif %}
+{% if not RO %}<form class="inline" method="post" action="{{ url_for('sync_remove', card=c.card) }}" onsubmit="return confirm('Karte {{ c.card }} aus dem Gerät löschen?')"><button class="danger">aus Gerät löschen</button></form>{% endif %}</td></tr>{% endfor %}</table>
+{% else %}<p class="mut">keine</p>{% endif %}
+<h2>Abweichende Rechte oder Gültigkeit ({{ differ|length }})</h2>
+{% if differ %}<table><tr><th>Name</th><th>Karte</th><th>Datenbank</th><th>Gerät</th></tr>
+{% for r, d in differ %}<tr><td><a href="{{ url_for('edit', uid=r.id) }}">{{ dn(r) or "(ohne Namen)" }}</a></td><td class="num">{{ r.card }}</td>
+<td>{{ [r.d1,r.d2,r.d3,r.d4] }} {{ r.valid_from }}–{{ r.valid_to }}</td><td>{{ d.doors }} {{ d['from'] }}–{{ d.to }}</td></tr>{% endfor %}</table>
+{% else %}<p class="mut">keine</p>{% endif %}
+{% endblock %}

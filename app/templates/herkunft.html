@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% block body %}
+<h1>Herkunft: Import-CSV → App → Gerät</h1>
+<div class="box">
+<p>Grundlage ist die Sicherung <b>{{ seed }}</b> (Import-CSV, z. B. eine Sicherung aus der Weboberfläche eines anderen Geräts). Jeder Eintrag wird über die <b>UserID</b> mit der App verglichen und über die <b>Kartennummer</b> mit dem Gerät. Die Kartennummer ist der eindeutige Schlüssel im Gerät, Namen speichert das Gerät nicht.</p>
+<p><b>{{ ok }} von {{ total }}</b> Einträgen stimmen überein (Name, Karte, Türrechte in App und Gerät).
+{% if dev_err %}<br><span style="color:var(--err)">Gerät nicht erreichbar: {{ dev_err }}</span>{% endif %}</p>
+{% if ok == total and not app_only and not dev_only and not dev_err %}<div class="flash ok">Vollständig deckungsgleich: Jede UserID hat denselben Namen, dieselbe Karte und dieselben Rechte wie in der CSV, und das Gerät enthält genau diese Karten.</div>{% endif %}
+</div>
+<h2>Seit dem Import neu in der App ({{ app_only|length }})</h2>
+{% if app_only %}<table><tr><th>Name</th><th>Karte</th><th>angelegt</th></tr>{% for a in app_only %}<tr><td><a href="{{ url_for('edit', uid=a.id) }}">{{ dn(a) }}</a></td><td class="num">{{ a.card }}</td><td class="mut">{{ a.updated_at }} {{ a.updated_by }}</td></tr>{% endfor %}</table>{% else %}<p class="mut">keine</p>{% endif %}
+<h2>Im Gerät, aber weder in der Sicherung noch in der App ({{ dev_only|length }})</h2>
+{% if dev_only %}<p>{% for c in dev_only %}<span class="num">{{ c }}</span> {% endfor %} – siehe <a href="{{ url_for('sync') }}">Abgleich</a>.</p>{% else %}<p class="mut">keine</p>{% endif %}
+<h2>Alle Einträge der Sicherung</h2>
+<table><tr><th>UserID (CSV)</th><th>Name (CSV)</th><th>Name (App)</th><th>Karte</th>{% for d in DOORS %}<th>{{ d }}</th>{% endfor %}<th>Status</th></tr>
+{% for r in rows %}<tr>
+<td class="num">{{ r.pid }}</td><td>{{ r.name_src or '(ohne Namen)' }}</td>
+<td>{% if r.u %}<a href="{{ url_for('edit', uid=r.u.id) }}">{{ dn(r.u) or "(ohne Namen)" }}</a>{% else %}–{% endif %}</td>
+<td class="num">{{ r.card }}</td>
+{% for x in r.want %}<td>{{ '✓' if x else '–' }}</td>{% endfor %}
+<td>{% if r.issues %}<span style="color:var(--err)">{{ r.issues|join(', ') }}</span>{% else %}<span class="y">ok</span>{% endif %}{% if r.u and r.u.status == 'gesperrt' %} <span class="mut">(gesperrt)</span>{% endif %}</td>
+</tr>{% endfor %}</table>
+{% endblock %}

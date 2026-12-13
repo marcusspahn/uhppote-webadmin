@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ TITLE }}</title>
+<style>
+:root{--bg:#f6f7f9;--fg:#1d2330;--mut:#6b7385;--card:#fff;--line:#e2e5eb;--acc:#2457c5;--ok:#1e7a3c;--err:#b3261e;--warn:#9a6700}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--fg:#e6e8ec;--mut:#9aa1ae;--card:#1c2027;--line:#2c313a;--acc:#7aa2ff;--ok:#5cc080;--err:#ff8a80;--warn:#e3b341}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--fg)}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:.7rem 1rem;display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;align-items:center}
+header b{font-size:1.05rem}header nav a{margin-right:.9rem;color:var(--acc);text-decoration:none}header nav a:hover{text-decoration:underline}header nav a.on{font-weight:700;border-bottom:2px solid var(--acc)}
+.pager{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;margin:.6rem 0}.pager a,.pager span.cur{padding:.25rem .6rem;border:1px solid var(--line);border-radius:6px;text-decoration:none;color:var(--acc);background:var(--card)}.pager span.cur{background:var(--acc);color:#fff;border-color:var(--acc)}
+select{padding:.45rem;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;width:100%}
+.btn.sm,button.sm{padding:.15rem .5rem;font-size:.82rem}tr.unk td{background:color-mix(in srgb,var(--err) 7%,transparent)}
+header .who{margin-left:auto;color:var(--mut);font-size:.85rem}
+.banner{background:#fff4ce;color:#5c4400;padding:.4rem 1rem;font-size:.88rem;border-bottom:1px solid #f0d77a}
+@media (prefers-color-scheme:dark){.banner{background:#3a3000;color:#f3dd8a;border-color:#5c4b00}}
+main{max-width:1100px;margin:0 auto;padding:1rem}
+.flash{padding:.6rem .8rem;border-radius:6px;margin:.5rem 0;border:1px solid var(--line);background:var(--card)}
+.flash.ok{border-color:var(--ok);color:var(--ok)}.flash.err{border-color:var(--err);color:var(--err)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{padding:.45rem .6rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;font-size:.85rem;color:var(--mut);background:var(--bg)}tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums}.y{color:var(--ok);font-weight:600}.n{color:var(--mut)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1rem;margin:0 0 1rem}
+label{display:block;font-weight:600;margin:.6rem 0 .2rem}input[type=text],input[type=date],input[type=search],textarea{width:100%;padding:.45rem .55rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
+.row{display:flex;gap:1rem;flex-wrap:wrap}.row>div{flex:1 1 200px}
+.chk label{display:inline-flex;gap:.35rem;align-items:center;font-weight:400;margin-right:1rem}
+button,.btn{display:inline-block;padding:.45rem .9rem;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:#fff;font:inherit;cursor:pointer;text-decoration:none}
+button.sec,.btn.sec{background:transparent;color:var(--acc)}button.danger{background:var(--err);border-color:var(--err)}
+.mut{color:var(--mut);font-size:.88rem}.hint{color:var(--mut);font-size:.82rem;margin-top:.2rem}
+form.inline{display:inline}
+h1{font-size:1.3rem;margin:.3rem 0 1rem}h2{font-size:1.05rem;margin:1.2rem 0 .5rem}
+</style></head><body>
+<header><b>Zutritt <span style="font-weight:400;padding:.05rem .45rem;border-radius:5px;font-size:.8rem;background:{{ '#b3261e' if INSTANCE == 'prod' else '#2457c5' }};color:#fff">{{ INSTANCE|upper }}</span> <a href="{{ url_for('version') }}" title="Version der App" style="font-weight:400;font-size:.8rem;color:inherit;opacity:.65;text-decoration:none">v{{ VERSION }}</a></b><nav>
+<a href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}class="on"{% endif %}>Ereignisse</a>
+{% if not RO %}<a href="{{ url_for('new') }}" {% if request.endpoint == 'new' %}class="on"{% endif %}>+ Karte hinzufügen</a>{% endif %}
+<a href="{{ url_for('users') }}" {% if request.endpoint in ('users','edit') %}class="on"{% endif %}>Benutzer</a>
+<a href="{{ url_for('sync') }}" {% if request.endpoint == 'sync' %}class="on"{% endif %}>Abgleich</a>
+<a href="{{ url_for('origin') }}" {% if request.endpoint == 'origin' %}class="on"{% endif %}>Herkunft</a>
+<a href="{{ url_for('device') }}" {% if request.endpoint == 'device' %}class="on"{% endif %}>Gerät</a>
+</nav><span class="who">{{ user }}</span></header>
+<div class="banner">{{ TITLE }} · Gerät SN {{ SN }} @ {{ IP }} · {% if RO %}<b>Nur lesen</b>: Diese Instanz schreibt nie auf das Gerät.{% else %}Schreibt nur auf dieses Gerät.{% endif %}</div>
+<main>
+{% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+{% block body %}{% endblock %}
+</main></body></html>

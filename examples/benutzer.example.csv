@@ -1,0 +1,4 @@
+UserID;CardNO;Name;Door1;Door2;Door3;Door4
+1;10000001;Muster Max;Allow;Allow;Allow;Allow
+2;10000002;Beispiel Erika;Allow;Forbid;Allow;Forbid
+3;10000003;Hausmeister;Allow;Allow;Forbid;Forbid

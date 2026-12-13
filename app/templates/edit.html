@@ -1,0 +1,115 @@
+{% extends 'base.html' %}{% block body %}
+{% set v = form or row or pre %}
+{% macro val(k) %}{{ (form[k] if form else (row[k] if row and row[k] is not none and row[k] != '' else pre.get(k, ''))) or '' }}{% endmacro %}
+<h1>{% if row %}Benutzer bearbeiten{% else %}RFID-Karte hinzufügen{% endif %}</h1>
+{% if RO %}<div class="flash err">Nur lesen: Diese Instanz ist schreibgeschützt (READ_ONLY), Änderungen sind gesperrt.</div>{% endif %}
+{% if row and not RO and not give and others %}{% set mycards = [row.card, row.card2, row.card3]|select|list %}
+<form class="box" method="get" action="{{ url_for('give_card', uid=row.id) }}" style="border:2px solid #1f6feb">
+ <b style="font-size:1.15rem">Badge an jemand anderen geben</b> <span class="mut">(z. B. Mieterwechsel)</span>
+ <div class="row" style="align-items:end;margin-top:.5rem">
+  {% if mycards|length > 1 %}<div style="flex:0 1 200px"><label for="nk">Welcher Badge?</label><select id="nk" name="nk">{% for c in mycards %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select></div>
+  {% else %}<input type="hidden" name="nk" value="{{ mycards[0] }}"><div style="flex:0 1 200px"><label>Badge</label><div style="font-size:1.15rem;padding:.4rem 0"><b>{{ mycards[0] }}</b></div></div>{% endif %}
+  <div style="flex:1 1 320px"><label for="ziel">An wen? <span class="mut">(Tipp: Liste öffnen und Anfangsbuchstaben tippen)</span></label><select id="ziel" name="ziel" required>
+   <option value="">– Person auswählen –</option><option value="neu">➕ Neue Person anlegen</option>
+   {% for o in others %}{% set nm = dn(o) or o.name %}<option value="{{ o.id }}">{% if nm and not (nm|string).isdigit() %}{{ nm }}{% else %}(ohne Namen) Karte {{ o.card }}{% endif %}{% if o.user_no %} · {{ o.user_no }}{% endif %}</option>{% endfor %}</select></div>
+  <div style="flex:0 0 auto"><button style="font-size:1.05rem">Weiter ›</button></div>
+ </div>
+ <div class="hint">Danach öffnet sich die Seite der neuen Person mit eingetragenem Badge. Erst mit „Speichern“ wird übertragen.{% if mycards|length == 1 %} „{{ dn(row) }}“ hat dann keinen Badge mehr und wird entfernt; die bisherigen Ereignisse bleiben im Protokoll unter dem alten Namen.{% endif %}</div>
+</form>{% endif %}
+<form class="box" method="post" id="f"><fieldset style="border:0;padding:0;margin:0" {% if RO %}disabled{% endif %}>
+ {% if give %}<div class="flash ok" style="margin-top:0;border-width:2px;font-size:1.05rem">
+  <input type="hidden" name="von" value="{{ give.src.id }}"><input type="hidden" name="nk" value="{{ give.card }}">
+  <label style="display:flex;gap:.5rem;align-items:center;font-weight:600;cursor:pointer"><input type="checkbox" name="uebernehmen" value="1" checked style="width:1.3rem;height:1.3rem">
+  Badge {{ give.card }} von „{{ dn(give.src) }}“ übernehmen</label>
+  <div class="mut" style="font-weight:normal;margin-top:.3rem">{% if give.rest %}„{{ dn(give.src) }}“ behält {{ give.rest|join(' / ') }}.{% else %}„{{ dn(give.src) }}“ hat danach keinen Badge mehr und wird entfernt. Die bisherigen Ereignisse bleiben unter dem alten Namen im Protokoll.{% endif %}
+  {% if row and give.slot is defined and not give.slot %}<br><b style="color:var(--err)">Diese Person hat schon 3 Nummern – bitte eine ersetzen.</b>{% endif %}
+  Bitte unten prüfen und dann <b>Speichern</b>.</div></div>{% endif %}
+ {% if row %}<div class="flash {{ 'err' if row.status == 'gesperrt' else 'ok' }}" style="margin-top:0">Status: <b>{{ row.status }}</b>{% if row.status == 'gesperrt' %} – die Nummern dieses Benutzers sind nicht im Gerät.{% endif %}</div>{% endif %}
+ <div class="row">
+  <div style="flex:1 1 240px"><label for="department">Department</label><select id="department" name="department" required>
+   <option value="">– bitte wählen –</option>{% for g in GROUPS %}<option value="{{ g.name }}" data-prefix="{{ g.prefix }}" data-we="{{ 1 if g.we else 0 }}" {% if val('department') == g.name %}selected{% endif %}>{{ g.name }} ({{ g.prefix }}_{{ 'WE_' if g.we }}Nr.)</option>{% endfor %}</select>
+   <div class="hint" id="ginfo"></div></div>
+  <div style="flex:0 1 130px" id="wewrap"><label for="we" id="welabel">Wohneinheit</label><input id="we" type="text" name="we" value="{{ form.we if form else we }}" inputmode="numeric" placeholder="z. B. 3"></div>
+  <div style="flex:0 1 200px"><label for="user_no">User ID</label><input id="user_no" type="text" name="user_no" value="{{ val('user_no') }}" pattern="[0-9A-Za-zÄÖÜäöüß_\-]{1,40}" placeholder="wird vergeben">
+   <div class="hint">automatisch aus Department + laufender Nr., änderbar</div></div>
+ </div>
+ <div class="hint" id="unithint"></div>
+ <div class="row">
+  <div><label for="last_name">Nachname / Bezeichnung</label><input id="last_name" type="text" name="last_name" value="{{ val('last_name') }}" required></div>
+  <div><label for="first_name">Vorname <span class="mut">(optional)</span></label><input id="first_name" type="text" name="first_name" value="{{ val('first_name') }}"></div>
+ </div>
+ {% if row and not (row.first_name or row.last_name) and row.name %}<div class="hint">Bisheriger Name aus dem Import: „{{ row.name }}“. Vor- und Nachname sind daraus nur vorgeschlagen, bitte prüfen.</div>{% endif %}
+ <div class="row">
+  <div><label for="card">Card NO (RFID)</label><input id="card" type="text" name="card" value="{{ val('card') }}" required inputmode="numeric" autocomplete="off"></div>
+  <div><label for="card2">Alternativ 1 <span class="mut">(optional)</span></label><input id="card2" type="text" name="card2" value="{{ val('card2') }}" inputmode="numeric" autocomplete="off"></div>
+  <div><label for="card3">Alternativ 2 <span class="mut">(optional)</span></label><input id="card3" type="text" name="card3" value="{{ val('card3') }}" inputmode="numeric" autocomplete="off"></div>
+ </div>
+ <div class="hint">Dezimal wie im Ereignis-Log (z. B. 8106606), Wiegand-26 als „Anlage,Nummer“ (123,45678) oder Hex (0x7BB26E). Manche Chips liefern am Leser zwei oder drei verschiedene Nummern: dann alle eintragen, sie werden mit denselben Rechten ins Gerät geschrieben.</div>
+ {% if unknown %}<div class="box" style="margin-top:.7rem;padding:.6rem .8rem">
+  <b>Zuletzt gelesene unbekannte Karten</b> <span class="mut">(aus dem Ereignis-Log, übernehmen per Klick)</span>
+  <table style="margin-top:.4rem"><tr><th>zuletzt</th><th>Tag-ID</th><th>Eingang</th><th>Anzahl</th><th></th></tr>
+  {% for u in unknown %}<tr><td class="num">{{ u.last }}</td><td class="num">{{ u.card }}</td><td>{{ DOORS[u.door-1] if 1 <= u.door <= 4 else u.door }}</td><td class="num">{{ u.n }}</td>
+  <td><button type="button" class="sm" onclick="document.getElementById('card').value='{{ u.card }}'">als Card NO</button> <button type="button" class="sm sec" onclick="document.getElementById('card2').value='{{ u.card }}'">als Alt. 1</button> <button type="button" class="sm sec" onclick="document.getElementById('card3').value='{{ u.card }}'">als Alt. 2</button></td></tr>{% endfor %}</table>
+ </div>{% endif %}
+ <label>Privilegien</label>
+ <div class="chk">{% for d in DOORS %}{% set k = 'd' ~ loop.index %}
+  <label><input type="checkbox" name="{{ k }}" value="1" {% if (form and form.get(k)) or (not form and row and row[k]) %}checked{% endif %}> {{ d }}</label>{% endfor %}</div>
+ <div class="row">
+  <div style="flex:1 1 220px"><label for="medium">Art des Mediums <span class="mut">(Freitext)</span></label><input id="medium" type="text" name="medium" value="{{ val('medium') }}" placeholder="z. B. Karte, Schlüsselanhänger, Implantat" maxlength="80"></div>
+  <div style="flex:0 1 180px"><label for="issued_on">ausgegeben am</label><input id="issued_on" type="date" name="issued_on" value="{{ val('issued_on') }}"></div>
+  <div style="flex:0 1 180px"><label for="vf">gültig ab</label><input id="vf" type="date" name="valid_from" value="{{ val('valid_from') or DEFAULT_FROM }}"></div>
+  <div style="flex:0 1 180px"><label for="vt">gültig bis</label><input id="vt" type="date" name="valid_to" value="{{ val('valid_to') or DEFAULT_TO }}"></div>
+ </div>
+ <label for="note">Notiz</label><textarea id="note" name="note" rows="2">{{ val('note') }}</textarea>
+ <p><button{% if give %} style="font-size:1.1rem;padding:.6rem 1.2rem"{% endif %}>Speichern &amp; ins Gerät schreiben</button> <a class="btn sec" href="{{ url_for('users') if row else url_for('index') }}">Abbrechen</a></p>
+ {% if row and row.prod_id %}<p class="mut">Herkunft: Import, UserID <b>{{ row.prod_id }}</b>.</p>{% endif %}
+ {% if row %}<p class="mut">Zuletzt geändert {{ row.updated_at }} von {{ row.updated_by }}</p>{% endif %}
+</fieldset></form>
+{% if row %}<div class="box"><b>Ereignisse dieser Person</b> <span class="mut">({{ uev_total }}, alle Nummern{% if uev_total > uev|length %}, die letzten {{ uev|length }}{% endif %})</span>
+ {% if uev %}<table style="margin-top:.4rem"><tr><th>Gerät</th><th>Uhrzeit</th><th>Tag-ID</th><th>Eingang</th><th>Ergebnis</th></tr>
+ {% for e in uev %}<tr><td class="mut">{{ 'prod' if e.dev_sn == PROD_SN else 'dev' }}</td><td class="num">{{ e.time }}</td><td class="num">{{ e.card }}</td>
+ <td>{{ DOORS[e.door-1] if 1 <= e.door <= 4 else e.door }}</td>
+ <td>{% if e.granted %}<b style="color:#1a7f37">erlaubt</b>{% else %}<b style="color:#c62828">abgelehnt</b>{% endif %} <span class="mut">({{ REASONS.get(e.reason, e.reason) }})</span></td></tr>{% endfor %}</table>
+ <p><a href="{{ url_for('index', uid=row.id) }}">Alle Ereignisse dieser Person anzeigen</a></p>
+ {% else %}<p class="mut">Noch keine Ereignisse zu {{ [row.card, row.card2, row.card3]|select|join(', ') }}.</p>{% endif %}
+</div>{% endif %}
+{% if row and not RO %}
+<form class="box" method="post" action="{{ url_for('set_status', uid=row.id) }}">
+ {% if row.status == 'gesperrt' %}<b>Freischalten</b><p class="mut">Schreibt die Nummern wieder mit den gespeicherten Rechten ins Gerät.</p><button name="status" value="aktiv">Freischalten</button>
+ {% else %}<b>Sperren</b><p class="mut">Entfernt die Nummern aus dem Gerät, der Benutzer bleibt mit allen Daten erhalten und lässt sich jederzeit wieder freischalten.</p><button name="status" value="gesperrt" class="danger" onclick="return confirm('„{{ dn(row) }}“ sperren?')">Sperren</button>{% endif %}
+</form>
+<form class="box" method="post" action="{{ url_for('delete', uid=row.id) }}" onsubmit="return confirm('„{{ dn(row) }}“ wirklich löschen? Karte(n) {{ [row.card, row.card2, row.card3]|select|join(', ') }} werden aus dem Gerät entfernt.')">
+ <b>Löschen</b><p class="mut">Entfernt den Benutzer und seine Karte(n) aus dem Gerät.</p><button class="danger">Benutzer löschen</button>
+</form>{% endif %}
+<script>
+(function(){
+ const ids = {{ ids|tojson }}, sel = document.getElementById('department'), we = document.getElementById('we'),
+       no = document.getElementById('user_no'), wrap = document.getElementById('wewrap'), info = document.getElementById('ginfo');
+ const infos = {{ GROUPS|tojson }}, units = {{ units|tojson }};
+ const lab = document.getElementById('welabel'), uh = document.getElementById('unithint');
+ let touched = !!no.value;   // vorhandene ID nicht überschreiben, solange Department/WE nicht geändert wird
+ no.addEventListener('input', () => touched = true);
+ function esc(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+ function calc(){
+  const o = sel.selectedOptions[0], p = o && o.dataset.prefix, isWe = o && o.dataset.we === '1';
+  wrap.style.display = isWe ? '' : 'none'; we.required = isWe;
+  const g = infos.find(x => x.prefix === p); info.textContent = g ? g.info : '';
+  if (g && g.we) {
+   lab.textContent = g.unit + (g.max ? ' (1–' + g.max + ')' : '');
+   const u = units[p] || {}, keys = Object.keys(u);
+   uh.textContent = keys.length ? 'Bisher vergeben: ' + keys.map(k => g.unit + ' ' + k + ': ' + u[k].join(', ')).join(' · ')
+                                : 'Noch keine ' + g.unit + ' vergeben.';
+  } else { uh.textContent = ''; }
+  if (!p || touched) return;
+  if (isWe && !/^\d+$/.test(we.value)) { no.value = ''; return; }
+  const base = isWe ? p + '_' + parseInt(we.value) + '_' : p + '_';
+  const rx = new RegExp('^' + esc(base) + '(\\d+)$');
+  let n = 0; ids.forEach(i => { const m = rx.exec(i); if (m) n = Math.max(n, +m[1]); });
+  no.value = base + (n + 1);
+ }
+ sel.addEventListener('change', () => { touched = false; calc(); });
+ we.addEventListener('input', () => { touched = false; calc(); });
+ calc();
+})();
+</script>
+{% endblock %}
